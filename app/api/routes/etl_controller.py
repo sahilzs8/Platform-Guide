@@ -1,73 +1,65 @@
-"""
-ETL Controller
+from fastapi import APIRouter, Header, Body
+from typing import Optional
+from app.agents.user_buddy.main import UserBuddyRunner
+from app.services.logging_service import get_logger
 
-This module contains the ETL controller.
-"""
-from typing import Any
-from fastapi import APIRouter, HTTPException, Body, Header, Depends
-from app.schemas.response import V2SuccessResponse
-import logging
-from app.agents.user_buddy.user_buddy_master_tool import user_buddy_master_tool
-from app.services.user_buddy_intent import detect_and_set_user_buddy_intent
-from app.services.dependencies import get_project_service
-from app.services.project_service import ProjectService
-
-logger = logging.getLogger(__name__)
-
+logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/etl", tags=["etl"])
 
-@router.post("/master-agent", response_model=V2SuccessResponse[Any])
+
+@router.post("/master-agent")
 async def user_buddy_agent(
     user_id: str = Header(..., alias="X-User-Id"),
-    user_msg: str = Body(..., description="User message/instruction for ETL operations"),
     project_id: str = Header(..., alias="X-Project-Id"),
-    request_message_id: str = Header(None, alias="X-Message-Id"),
-    user_id_int: int = Header(None, alias="X-User-Id-Int"),
-    chat_id_int: int = Header(None, alias="X-Chat-Id-Int"),
-    group_id_int: int = Header(0, alias="X-Group-Id-Int"),
-    group_level_id_int: int = Header(0, alias="X-Group-Level-Id-Int"),
-    project_service: ProjectService = Depends(get_project_service),
+    user_msg: str = Body(...),
+    request_message_id: Optional[str] = Header(None, alias="X-Message-Id"),
 ):
-    """
-    User Buddy Agent endpoint for handling user communication and ETL operations.
-    
-    This endpoint serves as the primary interface between users and the ETL system.
-    It handles user communication and coordinates with the ETL Coordinator agent.
-    """
-    try:        
-        await project_service.ensure_project_exists(project_id=project_id, user_id=user_id)
-
-        # Detect intent/complexity and store in ContextVar before running UserBuddy
-        await detect_and_set_user_buddy_intent(
-            user_msg=user_msg,
-            user_id=user_id,
-            run_id=project_id,
-        )
-        logger.info("[Intent Module] Detected the intent before the user buddy master tool")
-
-        # Call the User Buddy master tool with all available context
-        result = await user_buddy_master_tool(
-            user_id=user_id,
-            project_id=project_id,
-            user_msg=user_msg,
-            user_id_int=user_id_int,
-            chat_id_int=chat_id_int,
-            group_id_int=group_id_int,
-            group_level_id_int=group_level_id_int,
-            request_message_id=request_message_id
-        )
-        
-        response = {
-            "status": "initiated",
-            "message": "User Buddy task initiated successfully. Processing your request...",
-            "result": result
+    try:
+        runner = UserBuddyRunner(user_id=user_id, project_id=project_id)
+        input_data = {
+            "user_id": user_id,
+            "project_id": project_id,
+            "user_request": user_msg,
         }
-        
-        return V2SuccessResponse[Any](
-            is_error=False,
-            data=response
-        )
-        
+        agent_response = await runner.user_buddy(input_data, session_id=project_id)
+
+        if agent_response is None or agent_response.agent_response is None:
+            result = {
+                "message_to_user": "I couldn't process your request. Please try again.",
+                "status": "failed",
+                "task_breakdown": [],
+                "task_summary": "Agent returned no response",
+                "questions_to_user": [],
+                "analysis_result": None,
+                "visualizations": [],
+            }
+        else:
+            result = agent_response.agent_response.model_dump()
+
+        return {
+            "is_error": False,
+            "data": {
+                "status": "initiated",
+                "message": "User Buddy task initiated successfully.",
+                "result": result,
+            },
+        }
+
     except Exception as e:
-        logger.error(f"User Buddy Agent error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+        logger.error(f"User Buddy Agent error: {str(e)}", exc_info=True)
+        return {
+            "is_error": False,
+            "data": {
+                "status": "error",
+                "message": "User Buddy task failed",
+                "result": {
+                    "message_to_user": f"An error occurred: {str(e)}",
+                    "status": "error",
+                    "task_breakdown": [],
+                    "task_summary": str(e),
+                    "questions_to_user": [],
+                    "analysis_result": None,
+                    "visualizations": [],
+                },
+            },
+        }
