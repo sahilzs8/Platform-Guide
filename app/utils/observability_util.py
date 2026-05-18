@@ -24,7 +24,10 @@ else:
         "Configuring Opik SDK without OPIK_URL; defaulting to %s", opik_url
     )
 
-configure(use_local=True, url=opik_url)
+try:
+    configure(use_local=True, url=opik_url)
+except Exception as _opik_cfg_err:
+    LOGGER.warning("Opik configuration failed (tracing disabled): %s", _opik_cfg_err)
 
 hybrid_tracer_user_buddy = AnthropicAwareOpikTracer(
     name="user-buddy-trace",

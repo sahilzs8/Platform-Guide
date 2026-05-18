@@ -7,7 +7,7 @@ get_*_agent() functions to dynamically create agents based on detected intent.
 """
 
 from typing import Dict, Any
-from app.agents.user_buddy.core_instruction import USER_BUDDY_CORE_INSTRUCTION
+from app.agents.user_buddy.core_instruction import CREO_GUIDE_INSTRUCTION
 from app.services.logging_service import get_logger
 
 logger = get_logger(__name__)
@@ -20,15 +20,60 @@ logger = get_logger(__name__)
 USER_BUDDY_INTENT_CONFIG: Dict[str, Dict[str, Any]] = {
     "simple": {
         "model": "claude-haiku-4-5",
-        "instruction": USER_BUDDY_CORE_INSTRUCTION,
+        "instruction": CREO_GUIDE_INSTRUCTION,
+        "tool_names": [
+            "header_agent_tool",
+            "schema_agent_tool",
+            "derived_column_agent_tool",
+            "recon_agent_tool",
+            "read_file_configuration",
+            "read_file_content",
+            "get_file_summary",
+            "recon_result_tool",
+            "get_beta_recon_code_tool",
+            "sql_agent_tool",
+            #"visualization_agent_tool",
+            "retrieve_business_knowledge",
+            "memory_search_tool",
+        ],
     },
     "complex": {
         "model": "claude-sonnet-4-6",
-        "instruction": USER_BUDDY_CORE_INSTRUCTION,
+        "instruction": CREO_GUIDE_INSTRUCTION,
+        "tool_names": [
+            "header_agent_tool",
+            "schema_agent_tool",
+            "derived_column_agent_tool",
+            "recon_agent_tool",
+            "read_file_configuration",
+            "read_file_content",
+            "get_file_summary",
+            "recon_result_tool",
+            "get_beta_recon_code_tool",
+            "sql_agent_tool",
+            #"visualization_agent_tool",
+            "retrieve_business_knowledge",
+            "memory_search_tool",
+        ],
     },
     "very_complex": {
         "model": "claude-sonnet-4-6",
-        "instruction": USER_BUDDY_CORE_INSTRUCTION,
+        "instruction": CREO_GUIDE_INSTRUCTION,
+        "tool_names": [
+            "header_agent_tool",
+            "schema_agent_tool",
+            "derived_column_agent_tool",
+            "recon_agent_tool",
+            "read_file_configuration",
+            "read_file_content",
+            "get_file_summary",
+            "recon_result_tool",
+            "get_beta_recon_code_tool",
+            "sql_agent_tool",
+            #"visualization_agent_tool",
+            "retrieve_business_knowledge",
+            "memory_search_tool",
+        ],
     },
 }
 
