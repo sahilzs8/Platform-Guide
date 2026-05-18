@@ -1,0 +1,62 @@
+version: "3.8"
+
+services:
+  # Local PostgreSQL for testing
+  postgres-local:
+    image: postgres:15-alpine
+    container_name: zen-ai-hub-postgres-local
+    environment:
+      POSTGRES_DB: zen_ai_hub
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_local_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Local Redis for testing
+  redis-local:
+    image: redis:7-alpine
+    container_name: zen-ai-hub-redis-local
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_local_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # FastAPI Application (with dependency on local DB)
+  fastapi-app:
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+
+  # TaskIQ Worker (with dependency on local services)
+  taskiq-worker:
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+
+volumes:
+  postgres_local_data:
+    driver: local
+  redis_local_data:
+    driver: local
+
+networks:
+  default:
+    name: zen-ai-hub-local-network 

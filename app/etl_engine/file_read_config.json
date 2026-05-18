@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "File Read Configuration",
+  "type": "object",
+  "required": ["file_format", "delimiter", "table_data"],
+  "properties": {
+    "file_format": {
+      "type": "string",
+      "enum": ["csv", "tsv", "txt", "xls", "xlsx"]
+    },
+    "delimiter": {
+      "type": "string",
+      "description": "Default delimiter for parsing the file"
+    },
+    "encoding": {
+      "type": "string",
+      "default": "utf-8"
+    },
+    "table_data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "data_area", "num_columns", "header"],
+        "properties": {
+          "name": { "type": "string" },
+          "num_columns": {
+            "type": "integer",
+            "description": "Expected number of columns"
+          },
+          "allow_repeated_headers": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether headers may appear again within the data section"
+          },
+          "header_row_offset": {
+            "type": "object",
+            "description": "Relative offset to the header row from the start of the data area",
+            "required": ["row", "column"],
+            "properties": {
+              "row": { "type": "integer" },
+              "column": { "type": "integer" }
+            }
+          },
+          "header": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "map_to": {
+                  "type": "string",
+                  "description": "Optional column name to map this header to during parsing"
+                }
+              }
+            },
+            "description": "Header configuration with optional column mapping"
+          },
+          "skip_rows_after_header": { "type": "integer", "default": 0 },
+          "data_area": { "$ref": "#/$defs/data_area" },
+          "meta_data": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/meta_data" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "boundary": {
+      "type": "object",
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "const": "header_match" },
+            "match_columns": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "required": ["type", "match_columns"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "search" },
+            "search": { "type": "string" }
+          },
+          "required": ["type", "search"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "regex" },
+            "regex": { "type": "string", "description":"regex match expression to detect boundary" }
+          },
+          "required": ["type", "regex"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "empty_line" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "fixed_lines" },
+            "absolute_offset": {
+              "type": "object",
+              "required": ["row", "column"],
+              "properties": {
+                "row": { "type": "integer" }
+              }
+            }
+          },
+          "required": ["type", "absolute_offset"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "next_table" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "eof" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data_area": {
+      "type": "object",
+      "required": ["start_boundary", "end_boundary"],
+      "properties": {
+        "delimiter": { "type": "string" },
+        "start_boundary": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/boundary" },
+          "minItems": 1
+        },
+        "end_boundary": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/boundary" },
+          "minItems": 1
+        }
+      }
+    },
+    "RegexCapture": {
+        "properties": {
+            "regex_capture": {
+                "description": "Regular expression capture pattern to extract information",
+                "title": "Regex Capture",
+                "type": "string"
+            }
+        },
+        "required": [
+            "regex_capture"
+        ],
+        "title": "RegexCapture",
+        "type": "object"
+    },
+    "RelativeOffset": {
+        "properties": {
+            "row": {
+                "title": "Row",
+                "type": "integer"
+            },
+            "column": {
+                "title": "Column",
+                "type": "integer"
+            }
+        },
+        "required": [
+            "row",
+            "column"
+        ]
+      },
+    "meta_data": {
+      "type": "object",
+      "required": ["name", "source", "fields"],
+      "properties": {
+        "name": { "type": "string" },
+        "position": {
+          "type": "string",
+          "enum": ["above", "below"],
+          "description": "Location of metadata relative to the table"
+        },
+        "source": {
+          "oneOf": [
+            { "$ref": "#/$defs/data_area" },
+            { "$ref": "#/$defs/file_path" }
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["column_name","capture_logic"],
+            "properties": {
+              "column_name": { "type": "string" },
+              "type": {
+                "type": "string",
+                "enum": ["string", "number", "date"],
+                "default": "string"
+              },
+              "capture_logic": {
+                "oneOf": [
+                  { "$ref": "#/$defs/RegexCapture" },
+                  { "$ref": "#/$defs/RelativeOffset" }
+                ]
+              },
+              "minItems": 1
+            }
+          }
+        }
+      }
+    },
+    "file_path": {
+        "$ref": "#/$defs/RegexCapture"
+    }
+  }
+}

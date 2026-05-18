@@ -1,0 +1,430 @@
+# Yaml representatio of Json schema of app.schemas.json_query.SQLCompatibleQuery
+$defs:
+  BinaryOp:
+    properties:
+      left:
+        $ref: '#/$defs/Expression'
+      operator:
+        $ref: '#/$defs/Operator'
+      right:
+        $ref: '#/$defs/Expression'
+    required:
+    - operator
+    - left
+    - right
+    title: BinaryOp
+    type: object
+  BinaryOpExpr:
+    properties:
+      binary_op:
+        $ref: '#/$defs/BinaryOp'
+    required:
+    - binary_op
+    title: BinaryOpExpr
+    type: object
+  BooleanOp:
+    additionalProperties: false
+    properties:
+      left:
+        $ref: '#/$defs/Expression'
+      operator:
+        $ref: '#/$defs/Operator1'
+    required:
+    - operator
+    - left
+    title: BooleanOp
+    type: object
+  BooleanOp1:
+    additionalProperties: false
+    properties:
+      left:
+        $ref: '#/$defs/Expression'
+      operator:
+        $ref: '#/$defs/Operator2'
+      right:
+        $ref: '#/$defs/Expression'
+    required:
+    - operator
+    - left
+    - right
+    title: BooleanOp1
+    type: object
+  BooleanOp2:
+    additionalProperties: false
+    properties:
+      conditions:
+        items:
+          $ref: '#/$defs/BooleanOpExpr'
+        title: Conditions
+        type: array
+      operator:
+        $ref: '#/$defs/Operator3'
+    required:
+    - operator
+    - conditions
+    title: BooleanOp2
+    type: object
+  BooleanOp3:
+    additionalProperties: false
+    properties:
+      operand:
+        $ref: '#/$defs/BooleanOpExpr'
+      operator:
+        const: not
+        default: not
+        title: Operator
+        type: string
+    required:
+    - operand
+    title: BooleanOp3
+    type: object
+  BooleanOpExpr:
+    properties:
+      boolean_op:
+        anyOf:
+        - $ref: '#/$defs/BooleanOp'
+        - $ref: '#/$defs/BooleanOp1'
+        - $ref: '#/$defs/BooleanOp2'
+        - $ref: '#/$defs/BooleanOp3'
+        title: Boolean Op
+    required:
+    - boolean_op
+    title: BooleanOpExpr
+    type: object
+  Case:
+    properties:
+      else:
+        anyOf:
+        - $ref: '#/$defs/Expression'
+        - type: 'null'
+        default: null
+      whens:
+        items:
+          $ref: '#/$defs/When'
+        title: Whens
+        type: array
+    required:
+    - whens
+    title: Case
+    type: object
+  CaseExpr:
+    properties:
+      case:
+        $ref: '#/$defs/Case'
+    required:
+    - case
+    title: CaseExpr
+    type: object
+  CastExpr:
+    properties:
+      cast:
+        $ref: '#/$defs/CastInner'
+    required:
+    - cast
+    title: CastExpr
+    type: object
+  CastInner:
+    properties:
+      expression:
+        $ref: '#/$defs/Expression'
+      to_type:
+        enum:
+        - TEXT
+        - NUMERIC
+        - BOOLEAN
+        - DATE
+        title: To Type
+        type: string
+    required:
+    - expression
+    - to_type
+    title: CastInner
+    type: object
+  Column:
+    properties:
+      alias:
+        title: Alias
+        type: string
+      data_type:
+        $ref: '#/$defs/DataType'
+      expression:
+        $ref: '#/$defs/Expression'
+    required:
+    - expression
+    - alias
+    - data_type
+    title: Column
+    type: object
+  ColumnRef:
+    properties:
+      column:
+        title: Column
+        type: string
+    required:
+    - column
+    title: ColumnRef
+    type: object
+  DataType:
+    enum:
+    - TEXT
+    - NUMERIC
+    - BOOLEAN
+    - DATE
+    title: DataType
+    type: string
+  Direction:
+    enum:
+    - asc
+    - desc
+    title: Direction
+    type: string
+  Expression:
+    anyOf:
+    - $ref: '#/$defs/ColumnRef'
+    - $ref: '#/$defs/Literal_'
+    - $ref: '#/$defs/FunctionExpr'
+    - $ref: '#/$defs/CaseExpr'
+    - $ref: '#/$defs/BinaryOpExpr'
+    - $ref: '#/$defs/BooleanOpExpr'
+    - $ref: '#/$defs/CastExpr'
+    title: Expression
+  From:
+    properties:
+      alias:
+        anyOf:
+        - type: string
+        - type: 'null'
+        default: null
+        title: Alias
+      table:
+        title: Table
+        type: string
+    required:
+    - table
+    title: From
+    type: object
+  From1:
+    properties:
+      alias:
+        title: Alias
+        type: string
+      subquery:
+        $ref: '#/$defs/SQLCompatibleQuery'
+    required:
+    - subquery
+    - alias
+    title: From1
+    type: object
+  FunctionExpr:
+    properties:
+      args:
+        items:
+          $ref: '#/$defs/Expression'
+        title: Args
+        type: array
+      function:
+        title: Function
+        type: string
+    required:
+    - function
+    - args
+    title: FunctionExpr
+    type: object
+  Joins:
+    properties:
+      alias:
+        anyOf:
+        - type: string
+        - type: 'null'
+        default: null
+        title: Alias
+      'on':
+        $ref: '#/$defs/BooleanOpExpr'
+      subquery:
+        anyOf:
+        - $ref: '#/$defs/SQLCompatibleQuery'
+        - type: 'null'
+        default: null
+      table:
+        title: Table
+        type: string
+      type:
+        $ref: '#/$defs/Type1'
+    required:
+    - type
+    - table
+    - 'on'
+    title: Joins
+    type: object
+  Joins1:
+    properties:
+      alias:
+        anyOf:
+        - type: string
+        - type: 'null'
+        default: null
+        title: Alias
+      'on':
+        $ref: '#/$defs/BooleanOpExpr'
+      subquery:
+        $ref: '#/$defs/SQLCompatibleQuery'
+      table:
+        anyOf:
+        - type: string
+        - type: 'null'
+        default: null
+        title: Table
+      type:
+        $ref: '#/$defs/Type1'
+    required:
+    - type
+    - subquery
+    - 'on'
+    title: Joins1
+    type: object
+  Literal_:
+    properties:
+      value:
+        anyOf:
+        - type: string
+        - type: number
+        - type: boolean
+        - type: 'null'
+        title: Value
+    required:
+    - value
+    title: Literal_
+    type: object
+  Operator:
+    enum:
+    - +
+    - '-'
+    - '*'
+    - /
+    - '%'
+    title: Operator
+    type: string
+  Operator1:
+    enum:
+    - is_null
+    - is_not_null
+    title: Operator1
+    type: string
+  Operator2:
+    enum:
+    - '='
+    - '!='
+    - <
+    - <=
+    - '>'
+    - '>='
+    - in
+    title: Operator2
+    type: string
+  Operator3:
+    enum:
+    - and
+    - or
+    title: Operator3
+    type: string
+  OrderByItem:
+    properties:
+      column:
+        title: Column
+        type: string
+      direction:
+        anyOf:
+        - $ref: '#/$defs/Direction'
+        - type: 'null'
+        default: null
+    required:
+    - column
+    title: OrderByItem
+    type: object
+  SQLCompatibleQuery:
+    properties:
+      columns:
+        items:
+          $ref: '#/$defs/Column'
+        title: Columns
+        type: array
+      distinct:
+        anyOf:
+        - type: boolean
+        - type: 'null'
+        default: null
+        title: Distinct
+      from:
+        anyOf:
+        - $ref: '#/$defs/From'
+        - $ref: '#/$defs/From1'
+        title: From
+      group_by:
+        anyOf:
+        - items:
+            $ref: '#/$defs/ColumnRef'
+          type: array
+        - type: 'null'
+        default: null
+        title: Group By
+      having:
+        anyOf:
+        - $ref: '#/$defs/BooleanOpExpr'
+        - type: 'null'
+        default: null
+      joins:
+        anyOf:
+        - items:
+            anyOf:
+            - $ref: '#/$defs/Joins'
+            - $ref: '#/$defs/Joins1'
+          type: array
+        - type: 'null'
+        default: null
+        title: Joins
+      order_by:
+        anyOf:
+        - items:
+            $ref: '#/$defs/OrderByItem'
+          type: array
+        - type: 'null'
+        default: null
+        title: Order By
+      type:
+        $ref: '#/$defs/Type'
+      where:
+        anyOf:
+        - $ref: '#/$defs/BooleanOpExpr'
+        - type: 'null'
+        default: null
+    required:
+    - type
+    - columns
+    - from
+    title: SQLCompatibleQuery
+    type: object
+  Type:
+    enum:
+    - select
+    title: Type
+    type: string
+  Type1:
+    enum:
+    - inner
+    - left
+    - right
+    - full
+    title: Type1
+    type: string
+  When:
+    properties:
+      then:
+        $ref: '#/$defs/Expression'
+      when:
+        $ref: '#/$defs/BooleanOpExpr'
+    required:
+    - when
+    - then
+    title: When
+    type: object
+$ref: '#/$defs/SQLCompatibleQuery'

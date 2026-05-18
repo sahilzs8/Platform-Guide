@@ -1,0 +1,73 @@
+version: "3.8"
+
+# Development overrides for docker-compose.yml
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  fastapi-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      target: base
+    volumes:
+      # Mount source code for hot reload
+      - ./app:/app/app:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./uv.lock:/app/uv.lock:ro
+      # Persistent volume for temporary files
+      - ./tmp:/app/tmp
+    environment:
+      - SERVICE_TYPE=app
+      - PYTHONPATH=/app
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    command: ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    ports:
+      - "8000:8000"
+
+  taskiq-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      target: base
+    volumes:
+      # Mount source code for hot reload
+      - ./app:/app/app:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./uv.lock:/app/uv.lock:ro
+      # Persistent volume for temporary files
+      - ./tmp:/app/tmp
+    environment:
+      - SERVICE_TYPE=worker
+      - PYTHONPATH=/app
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    command: ["uv", "run", "taskiq", "worker", "app.core.taskiq_broker:taskiq_broker", "--reload"]
+
+  frontend:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+      target: development-dependencies-env
+    volumes:
+      # Mount source code for hot reload
+      - ./ui/app:/app/app:ro
+      - ./ui/public:/app/public:ro
+      - ./ui/package.json:/app/package.json:ro
+      - ./ui/package-lock.json:/app/package-lock.json:ro
+      - ./ui/tsconfig.json:/app/tsconfig.json:ro
+      - ./ui/vite.config.ts:/app/vite.config.ts:ro
+      - ./ui/react-router.config.ts:/app/react-router.config.ts:ro
+      # Node modules volume to persist between rebuilds
+      - frontend_node_modules:/app/node_modules
+    environment:
+      - NODE_ENV=development
+      - FAST_REFRESH=true
+    command: ["npm", "run", "dev"]
+    ports:
+      - "5173:5173"
+
+
+
+volumes:
+  frontend_node_modules: 

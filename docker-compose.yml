@@ -1,0 +1,332 @@
+version: "3.8"
+
+services:
+  # FastAPI Application
+  postgres-local:
+    image: postgres:15-alpine
+    container_name: omnizen-postgres-local
+    environment:
+      POSTGRES_DB: omnizen
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_local_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Local Redis for testing
+  redis-local:
+    image: redis:7-alpine
+    container_name: omnizen-redis-local
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_local_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    container_name: qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+  fastapi-app:
+    image: omnizen-fastapi-app
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: omnizen-fastapi
+    expose: 
+      - 8000
+    environment:
+      - SERVICE_TYPE=app
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_PORT=${DATABASE_PORT}
+      - DATABASE=${DATABASE}
+      - DATABASE_USER_NAME=${DATABASE_USER_NAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_LOGGING=${DATABASE_LOGGING:-false}
+      - DATABASE_CONNECTION_POOL_MAX=${DATABASE_CONNECTION_POOL_MAX:-10}
+      - DATABASE_CONNECTION_POOL_IDLE_TIMEOUT=${DATABASE_CONNECTION_POOL_IDLE_TIMEOUT:-3600}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DB=${REDIS_DB:-0}
+      - AZURE_AI_API_KEY=${AZURE_AI_API_KEY}
+      - AZURE_AI_API_BASE=${AZURE_AI_API_BASE}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+    volumes:
+      - fastapi-volume:/app/tmp
+    env_file:
+      - .env
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    command: ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    logging:
+      driver: loki
+      options:
+        loki-url: "${LOKI_URL}"
+        loki-external-labels: service=fastapi-app,env=staging
+
+  fastapi-app-dev:
+    image: omnizen-fastapi-app-dev
+    build:
+      context: omnizen-dev
+      dockerfile: Dockerfile.backend
+    container_name: omnizen-fastapi-dev
+    expose: 
+      - 8000
+    environment:
+      - SERVICE_TYPE=app
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_PORT=${DATABASE_PORT}
+      - DATABASE=${DATABASE}
+      - DATABASE_USER_NAME=${DATABASE_USER_NAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_LOGGING=${DATABASE_LOGGING:-false}
+      - DATABASE_CONNECTION_POOL_MAX=${DATABASE_CONNECTION_POOL_MAX:-10}
+      - DATABASE_CONNECTION_POOL_IDLE_TIMEOUT=${DATABASE_CONNECTION_POOL_IDLE_TIMEOUT:-3600}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DB=${REDIS_DB:-0}
+      - AZURE_AI_API_KEY=${AZURE_AI_API_KEY}
+      - AZURE_AI_API_BASE=${AZURE_AI_API_BASE}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+    volumes:
+      - fastapi-volume-dev:/app/tmp
+    env_file:
+      - .env
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    command: ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    logging:
+      driver: loki
+      options:
+        loki-url: "${LOKI_URL}"
+        loki-external-labels: service=fastapi-app-dev,env=staging
+
+# TaskIQ Worker
+  taskiq-worker-dev:
+    image: omnizen-fastapi-app-dev
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile.backend
+    container_name: omnizen-taskiq-worker-dev
+    environment:
+      - SERVICE_TYPE=worker
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_PORT=${DATABASE_PORT}
+      - DATABASE=${DATABASE}
+      - DATABASE_USER_NAME=${DATABASE_USER_NAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_LOGGING=${DATABASE_LOGGING:-false}
+      - DATABASE_CONNECTION_POOL_MAX=${DATABASE_CONNECTION_POOL_MAX:-10}
+      - DATABASE_CONNECTION_POOL_IDLE_TIMEOUT=${DATABASE_CONNECTION_POOL_IDLE_TIMEOUT:-3600}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DB=${REDIS_DB:-0}
+      - AZURE_AI_API_KEY=${AZURE_AI_API_KEY}
+      - AZURE_AI_API_BASE=${AZURE_AI_API_BASE}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+    volumes:
+      - taskiq-volume-dev:/app/tmp
+    env_file:
+      - .env
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+      fastapi-app:
+        condition: service_healthy
+    restart: unless-stopped
+    command: ["uv", "run", "taskiq", "worker", "app.core.taskiq_broker:taskiq_broker"]
+
+
+
+  # TaskIQ Worker
+  taskiq-worker:
+    image: omnizen-fastapi-app-dev
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile.backend
+    container_name: omnizen-taskiq-worker
+    environment:
+      - SERVICE_TYPE=worker
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_PORT=${DATABASE_PORT}
+      - DATABASE=${DATABASE}
+      - DATABASE_USER_NAME=${DATABASE_USER_NAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_LOGGING=${DATABASE_LOGGING:-false}
+      - DATABASE_CONNECTION_POOL_MAX=${DATABASE_CONNECTION_POOL_MAX:-10}
+      - DATABASE_CONNECTION_POOL_IDLE_TIMEOUT=${DATABASE_CONNECTION_POOL_IDLE_TIMEOUT:-3600}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DB=${REDIS_DB:-0}
+      - AZURE_AI_API_KEY=${AZURE_AI_API_KEY}
+      - AZURE_AI_API_BASE=${AZURE_AI_API_BASE}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+    volumes:
+      - taskiq-volume:/app/tmp
+    env_file:
+      - .env
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+      fastapi-app:
+        condition: service_healthy
+    restart: unless-stopped
+    command: ["uv", "run", "taskiq", "worker", "app.core.taskiq_broker:taskiq_broker"]
+
+  # Governance Worker - monitors agent activity and sends user updates
+  governance-worker:
+    image: omnizen-fastapi-app-dev
+    container_name: omnizen-governance-worker
+    environment:
+      - SERVICE_TYPE=governance
+      - MESSAGE_QUEUE_TYPE=redis
+      - ENABLE_GOVERNANCE_STREAMING=true
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DB=${REDIS_DB:-0}
+      - AZURE_AI_API_KEY=${AZURE_AI_API_KEY}
+      - AZURE_AI_API_BASE=${AZURE_AI_API_BASE}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+    volumes:
+      - governance-volume:/app/tmp
+    env_file:
+      - .env
+    depends_on:
+      redis-local:
+        condition: service_healthy
+    restart: unless-stopped
+    command: ["uv", "run", "python", "-m", "app.agents.governance_agent.consumer"]
+
+  streamlit-dev:
+    build:
+      context: omnizen-dev
+      dockerfile: Dockerfile.streamlit
+    container_name: omnizen-streamlit-dev
+    expose:
+      - 8501
+    env_file:
+      - .env.streamlit-dev
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+      fastapi-app:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    container_name: omnizen-streamlit
+    expose:
+      - 8501
+    env_file:
+      - .env.streamlit
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+      redis-local:
+        condition: service_healthy
+      fastapi-app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Frontend Application
+  frontend:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    container_name: omnizen-frontend
+    expose: 
+      - 3000
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    depends_on:
+      - fastapi-app
+    restart: unless-stopped
+
+  nginx-proxy:
+    image: nginx:alpine
+    container_name: omnizen-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - fastapi-app
+      - frontend
+
+networks:
+  default:
+    name: omnizen-network
+
+volumes:
+  fastapi-volume-dev:
+  taskiq-volume-dev:
+  fastapi-volume:
+  taskiq-volume:
+  governance-volume:
+  postgres_local_data:
+  redis_local_data:
+  qdrant_storage:
