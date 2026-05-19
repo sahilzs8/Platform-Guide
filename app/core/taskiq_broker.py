@@ -5,7 +5,6 @@ from dotenv import load_dotenv
 from taskiq_redis import RedisAsyncResultBackend, RedisStreamBroker
 from taskiq import SmartRetryMiddleware, TaskiqEvents
 
-from app.agents.governance_agent.storage import close_governance_stores
 from app.services.hindsight_service import HindsightService
 from app.services.logging_service import get_logger
 from app.services.memory_service import MemoryService
@@ -51,11 +50,6 @@ async def _close_hindsight_on_worker_shutdown(_state) -> None:
         logger.warning("[Taskiq] Failed to close Hindsight service during shutdown: %s", e)
 
     try:
-        await close_governance_stores()
-    except Exception as e:
-        logger.warning("[Taskiq] Failed to close governance stores during shutdown: %s", e)
-
-    try:
         MemoryService.close_all()
     except Exception as e:
         logger.warning("[Taskiq] Failed to close memory services during shutdown: %s", e)
@@ -63,12 +57,10 @@ async def _close_hindsight_on_worker_shutdown(_state) -> None:
 try:
     import app.tasks.memory_storage_tasks
     import app.tasks.summary_generation_tasks
-    import app.tasks.governance_tasks
 
     print("✅ Task modules imported successfully:")
     print("   - Memory storage tasks")
     print("   - Summary generation tasks")
-    print("   - Governance processing tasks")
 
 except ImportError as e:
     print(f"⚠️  Warning: Could not import task module: {e}")

@@ -32,10 +32,6 @@ class UserBuddyPlugin(BasePlugin):
         project_id: str,
         group_id: str = "0",
         group_level_id: str = "500",
-        user_id_int: int = None,
-        chat_id_int: int = None,
-        group_id_int: int = 0,
-        group_level_id_int: int = 0,
         file_information: dict = None,
         request_message_id: str = None
     ) -> None:
@@ -43,14 +39,10 @@ class UserBuddyPlugin(BasePlugin):
         Initialize the User Buddy plugin with user and project context.
 
         Args:
-            user_id: User identifier (string for internal use)
-            project_id: Project identifier (string for internal use)
-            group_id: Group identifier (string for internal use)
-            group_level_id: Group level identifier (string for internal use)
-            user_id_int: User ID (integer for governance)
-            chat_id_int: Chat ID (integer for governance)
-            group_id_int: Group ID (integer for governance)
-            group_level_id_int: Group level ID (integer for governance)
+            user_id: User identifier
+            project_id: Project identifier
+            group_id: Group identifier
+            group_level_id: Group level identifier
             file_information: Optional pre-fetched file information
             request_message_id: Original request message ID to echo back
         """
@@ -59,10 +51,6 @@ class UserBuddyPlugin(BasePlugin):
         self.project_id = project_id
         self.group_id = group_id
         self.group_level_id = group_level_id
-        self.user_id_int = user_id_int
-        self.chat_id_int = chat_id_int
-        self.group_id_int = group_id_int
-        self.group_level_id_int = group_level_id_int
         self.request_message_id = request_message_id
         files_repo = get_files_repository()
         self.project_manager = ProjectManager(files_repo)
@@ -88,23 +76,12 @@ class UserBuddyPlugin(BasePlugin):
         file_information = await self.project_manager.get_file_information_by_user_and_project(self.user_id, self.project_id)
 
         # Store user context and file information in State
-        # Store BOTH string versions (for internal use) and integer versions (for governance)
         callback_context.state.update({
-            # String versions for internal use (agents, services, DB)
             "user_id": self.user_id,
             "project_id": self.project_id,
             "group_id": self.group_id,
             "group_level_id": self.group_level_id,
-
-            # Integer versions for governance publishing
-            "user_id_int": self.user_id_int,
-            "chat_id_int": self.chat_id_int,
-            "group_id_int": self.group_id_int,
-            "group_level_id_int": self.group_level_id_int,
-
-            # Request message ID to echo back
             "request_message_id": self.request_message_id,
-
             "file_information": file_information,
             "user_buddy_plugin_active": True,
         })

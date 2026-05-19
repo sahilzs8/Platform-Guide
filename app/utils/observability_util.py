@@ -3,15 +3,10 @@ import logging
 import os
 
 from opik import configure
-from opik.integrations.adk import OpikTracer
 from app.utils.opik_anthropic_adapter import AnthropicAwareOpikTracer
-from app.utils.opik_openai_adapter import OpenAIAwareOpikTracer
 from dotenv import load_dotenv
 
 load_dotenv()
-
-# Use the experimental recursive tracking feature to instrument all agents at once
-# from opik.integrations.adk import track_adk_agent_recursive
 
 LOGGER = logging.getLogger(__name__)
 DEFAULT_OPIK_URL = "http://localhost:5173"
@@ -33,60 +28,6 @@ hybrid_tracer_user_buddy = AnthropicAwareOpikTracer(
     name="user-buddy-trace",
     tags=["user_buddy", "trace"],
     metadata={
-        # "environment": "development",
-        # "model": "gpt-4o",
         "framework": "google-adk",
-        # "example": "basic",
-    },
-    # project_name="adk-basic-demo",
-)
-
-
-hybrid_tracer_header_identifier = OpenAIAwareOpikTracer(
-    name="header-identifier-trace",
-    tags=["header-identifier", "trace"],
-    metadata={
-        "framework": "google-adk",
-    },
-)
-
-hybrid_tracer_derived_column_agent = OpenAIAwareOpikTracer(
-    name="derived-column-trace",
-    tags=["derived-column", "trace"],
-    metadata={
-        "framework": "google-adk",
-    },
-)
-
-hybrid_tracer_recon_agent = OpenAIAwareOpikTracer(
-    name="recon-trace",
-    tags=["recon", "trace"],
-    metadata={
-        "framework": "google-adk",
-    },
-)
-
-hybrid_tracer_sql_agent = AnthropicAwareOpikTracer(
-    name="sql-trace",
-    tags=["sql", "trace"],
-    metadata={
-        "framework": "google-adk",
-    },
-)
-
-hybrid_tracer_schema_identifier = OpenAIAwareOpikTracer(
-    name="schema-identifier-trace",
-    tags=["schema-identifier", "trace"],
-    metadata={
-        "framework": "google-adk",
-    },
-)
-
-hybrid_tracer_governance = OpenAIAwareOpikTracer(
-    name="governance-trace",
-    tags=["governance", "trace"],
-    metadata={
-        "framework": "google-adk",
-        "agent": "governance",
     },
 )
