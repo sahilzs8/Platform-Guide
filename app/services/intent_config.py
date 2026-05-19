@@ -22,21 +22,21 @@ USER_BUDDY_INTENT_CONFIG: Dict[str, Dict[str, Any]] = {
         "model": "claude-haiku-4-5",
         "instruction": CREO_GUIDE_INSTRUCTION,
         "tool_names": [
-            "retrieve_business_knowledge",
+            "billing_knowledge_retrieval",
         ],
     },
     "complex": {
         "model": "claude-sonnet-4-6",
         "instruction": CREO_GUIDE_INSTRUCTION,
         "tool_names": [
-            "retrieve_business_knowledge",
+            "billing_knowledge_retrieval",
         ],
     },
     "very_complex": {
         "model": "claude-sonnet-4-6",
         "instruction": CREO_GUIDE_INSTRUCTION,
         "tool_names": [
-            "retrieve_business_knowledge",
+            "billing_knowledge_retrieval",
         ],
     },
 }

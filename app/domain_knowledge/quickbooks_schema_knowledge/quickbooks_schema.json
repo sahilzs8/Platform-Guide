@@ -1,0 +1,210 @@
+{
+  "tableMetadata": {
+    "overview": {
+      "description": "This table combines financial and contact-related data for four different entity types, determined by the 'stream' column.",
+      "streams": [
+        "Vendors",
+        "Customers",
+        "Bills",
+        "Invoices"
+      ]
+    },
+    "columns": [
+      {
+        "name": "id",
+        "type": "integer",
+        "description": "Unique identifier for the row/entity. This value is unique within the combined dataset.",
+        "applicableStreams": ["Vendors", "Customers", "Bills", "Invoices"]
+      },
+      {
+        "name": "stream",
+        "type": "string",
+        "enum": ["Vendors", "Customers", "Bills", "Invoices"],
+        "description": "Defines the type of entity represented in the row, determining which fields are relevant.",
+        "applicableStreams": ["Vendors", "Customers", "Bills", "Invoices"]
+      },
+      {
+        "name": "Name",
+        "type": "string",
+        "description": "Entity name (vendor, customer, bill vendor name, or invoice customer name).",
+        "applicableStreams": ["Vendors", "Customers", "Bills", "Invoices"]
+      },
+      {
+        "name": "contactName",
+        "type": "string",
+        "description": "Primary contact name associated with the entity.",
+        "applicableStreams": ["Vendors", "Customers", "Bills", "Invoices"]
+      },
+      {
+        "name": "emailAddress",
+        "type": "string",
+        "description": "Email address of the vendor or customer. Only populated for customer records.",
+        "applicableStreams": ["Customers"]
+      },
+      {
+        "name": "billEmail",
+        "type": "string",
+        "description": "Email address used for sending invoices, typically on invoice records.",
+        "applicableStreams": ["Invoices"]
+      },
+      {
+        "name": "customerId",
+        "type": "integer",
+        "description": "Customer identifier associated with an invoice.",
+        "applicableStreams": ["Invoices"]
+      },
+      {
+        "name": "vendorId",
+        "type": "integer",
+        "description": "Vendor identifier associated with a bill.",
+        "applicableStreams": ["Bills"]
+      },
+      {
+        "name": "vendorName",
+        "type": "string",
+        "description": "Name of vendor tied to a bill.",
+        "applicableStreams": ["Bills"]
+      },
+      {
+        "name": "balance",
+        "type": "numeric",
+        "description": "Outstanding balance for customers or invoices.",
+        "applicableStreams": ["Customers", "Invoices"]
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "description": "Payment or processing status (e.g., Open, Paid, NeedToPrint). Applies to Bills & Invoices.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "description": "Currency used for the bill or invoice (ISO code, e.g., USD).",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "totalAmount",
+        "type": "numeric",
+        "description": "Total amount of the bill or invoice.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "totalDiscount",
+        "type": "numeric",
+        "description": "Discounts applied on an invoice.",
+        "applicableStreams": ["Invoices"]
+      },
+      {
+        "name": "salesTerm",
+        "type": "string",
+        "description": "Payment term applied to an invoice (e.g., Net 30).",
+        "applicableStreams": ["Invoices"]
+      },
+      {
+        "name": "issueDate",
+        "type": "datetime",
+        "description": "Invoice issue date.",
+        "applicableStreams": ["Invoices"]
+      },
+      {
+        "name": "dueDate",
+        "type": "datetime",
+        "description": "Due date for Bills or Invoices.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "paidDate",
+        "type": "datetime",
+        "description": "Date when the bill was paid.",
+        "applicableStreams": ["Bills"]
+      },
+      {
+        "name": "invoiceNumber",
+        "type": "string",
+        "description": "Unique invoice number.",
+        "applicableStreams": ["Invoices"]
+      },
+      {
+        "name": "line_item_quantity",
+        "type": "numeric",
+        "description": "Quantity of product/service in the line item.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_className",
+        "type": "string",
+        "description": "Classification/category associated with the line item.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_productId",
+        "type": "integer",
+        "description": "Product or service identifier.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_productName",
+        "type": "string",
+        "description": "Product name.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_unitPrice",
+        "type": "numeric",
+        "description": "Unit price for the product or service.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_totalPrice",
+        "type": "numeric",
+        "description": "Total price for the line item.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_taxAmount",
+        "type": "numeric",
+        "description": "Tax amount applied to the line item.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_accountName",
+        "type": "string",
+        "description": "Accounting ledger name associated with the line item.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_locationId",
+        "type": "integer",
+        "description": "Location identifier for the line item.",
+        "applicableStreams": ["Bills", "Invoices"]
+      },
+      {
+        "name": "line_item_description",
+        "type": "string",
+        "description": "Description of the product or service.",
+        "applicableStreams": ["Bills", "Invoices"]
+      }
+    ],
+    "entityStreams": {
+      "Vendors": ["id", "stream", "Name", "contactName"],
+      "Customers": ["id", "stream", "Name", "contactName", "emailAddress", "balance"],
+      "Bills": [
+        "id", "stream", "status", "dueDate", "currency", "paidDate", 
+        "vendorId", "vendorName", "accountName", "totalAmount",
+        "line_item_quantity", "line_item_className", "line_item_productId",
+        "line_item_productName", "line_item_unitPrice", "line_item_totalPrice",
+        "line_item_taxAmount", "line_item_accountName", "line_item_locationId",
+        "line_item_description"
+      ],
+      "Invoices": [
+        "id", "stream", "status", "dueDate", "currency", "customerId",
+        "invoiceNumber", "issueDate", "salesTerm", "totalAmount", "totalDiscount",
+        "billEmail", "line_item_quantity", "line_item_className", "line_item_productId",
+        "line_item_productName", "line_item_unitPrice", "line_item_totalPrice",
+        "line_item_taxAmount", "line_item_accountName", "line_item_locationId",
+        "line_item_description"
+      ]
+    }
+  }
+}
