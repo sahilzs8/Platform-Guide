@@ -1,7 +1,5 @@
 # Managers module - Object lifecycle and coordination managers
 
-from .base.base_registry import BaseRegistry
+from .project_manager import ProjectManager
 
-__all__ = [
-    'BaseRegistry',
-]
+__all__ = ["ProjectManager"]

@@ -22,10 +22,6 @@ async def user_buddy_agent(
     user_msg: str = Body(..., description="User message/instruction for ETL operations"),
     project_id: str = Header(..., alias="X-Project-Id"),
     request_message_id: str = Header(None, alias="X-Message-Id"),
-    user_id_int: int = Header(None, alias="X-User-Id-Int"),
-    chat_id_int: int = Header(None, alias="X-Chat-Id-Int"),
-    group_id_int: int = Header(0, alias="X-Group-Id-Int"),
-    group_level_id_int: int = Header(0, alias="X-Group-Level-Id-Int"),
     project_service: ProjectService = Depends(get_project_service),
 ):
     """
@@ -50,10 +46,6 @@ async def user_buddy_agent(
             user_id=user_id,
             project_id=project_id,
             user_msg=user_msg,
-            user_id_int=user_id_int,
-            chat_id_int=chat_id_int,
-            group_id_int=group_id_int,
-            group_level_id_int=group_level_id_int,
             request_message_id=request_message_id
         )
         
