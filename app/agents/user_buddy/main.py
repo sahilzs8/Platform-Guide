@@ -1,8 +1,7 @@
 """
-User Buddy Agent Runner
+Creo Agent Runner
 
-This module contains the main runner for the User Buddy agent that sits on top
-of the Coordinator agent and handles user communication.
+This module contains the main runner for Creo, the Zenstatement platform guide.
 """
 
 from app.agents.base import BaseAgentRunner
@@ -38,10 +37,7 @@ logger = get_logger(__name__)
 
 class UserBuddyRunner(BaseAgentRunner):
     """
-    User Buddy agent runner that sits on top of the Coordinator agent.
-    
-    This runner handles user communication and manages file information that was
-    previously handled by the ETL plugin.
+    Runner for Creo, the Zenstatement platform guide agent.
     """
     
     def __init__(self, user_id: str = "default_user", project_id: str = "default_project_id", plugins: Optional[List[BasePlugin]] = None):
@@ -50,7 +46,7 @@ class UserBuddyRunner(BaseAgentRunner):
         if plugins:
             all_plugins.extend(plugins)
         super().__init__(
-            app_name="User Buddy",
+            app_name="Creo",
             user_id=user_id,
             plugins=all_plugins,
             enable_tool_rate_limiting=False,
@@ -162,7 +158,7 @@ class UserBuddyRunner(BaseAgentRunner):
         """
         try:
             session_id = self.project_id
-            # Run the user buddy agent (callbacks will save UserBuddyResponse to state)
+            # Run Creo and parse its JSON response.
             raw_response = await self.run_agent(input_data, session_id)
             
             if not raw_response:
