@@ -1,11 +1,9 @@
 """
-User Buddy Agent Runner
+Creo Agent Runner
 
-This module contains the main runner for the User Buddy agent that sits on top
-of the Coordinator agent and handles user communication.
+This module contains the main runner for Creo, the Zenstatement platform guide.
 """
 
-from copy import deepcopy
 from app.agents.base import BaseAgentRunner
 from app.agents.base.base_agent_runner import TOKEN_BUDGET_EXCEEDED_KEY
 from app.agents.base.context_blocks import build_runtime_context
@@ -19,10 +17,6 @@ from google.adk.plugins.base_plugin import BasePlugin
 import json
 import re
 from app.services.logging_service import get_logger
-from app.agents.user_buddy.analysis_result_state import (
-    get_last_sql_result_for_request,
-    get_last_visualization_result_for_request,
-)
 def parse_json_object(text: str):
     """Extract first JSON object from potentially noisy model output."""
     import re as _re
@@ -43,10 +37,7 @@ logger = get_logger(__name__)
 
 class UserBuddyRunner(BaseAgentRunner):
     """
-    User Buddy agent runner that sits on top of the Coordinator agent.
-    
-    This runner handles user communication and manages file information that was
-    previously handled by the ETL plugin.
+    Runner for Creo, the Zenstatement platform guide agent.
     """
     
     def __init__(self, user_id: str = "default_user", project_id: str = "default_project_id", plugins: Optional[List[BasePlugin]] = None):
@@ -55,7 +46,7 @@ class UserBuddyRunner(BaseAgentRunner):
         if plugins:
             all_plugins.extend(plugins)
         super().__init__(
-            app_name="User Buddy",
+            app_name="Creo",
             user_id=user_id,
             plugins=all_plugins,
             enable_tool_rate_limiting=False,
@@ -167,7 +158,7 @@ class UserBuddyRunner(BaseAgentRunner):
         """
         try:
             session_id = self.project_id
-            # Run the user buddy agent (callbacks will save UserBuddyResponse to state)
+            # Run Creo and parse its JSON response.
             raw_response = await self.run_agent(input_data, session_id)
             
             if not raw_response:
@@ -194,29 +185,6 @@ class UserBuddyRunner(BaseAgentRunner):
             except (json.JSONDecodeError, TypeError):
                 pass
 
-            session_state = None
-            current_request_message_id = None
-            last_sql = None
-            last_viz = None
-            try:
-                session = await self.get_or_create_session(self.user_id, session_id)
-                session_state = session.state if session and session.state else None
-                current_request_message_id = (
-                    session_state.get("request_message_id")
-                    if session_state and hasattr(session_state, "get")
-                    else None
-                )
-                last_sql = get_last_sql_result_for_request(
-                    state=session_state,
-                    request_message_id=current_request_message_id,
-                )
-                last_viz = get_last_visualization_result_for_request(
-                    state=session_state,
-                    request_message_id=current_request_message_id,
-                )
-            except Exception as e:
-                logger.warning(f"[User Buddy Runner] Failed to load session state for fallbacks: {e}")
-
             workflow_data = self._extract_workflow_data(raw_response)
             if workflow_data is None:
                 logger.error("[User Buddy Runner] Invalid JSON response from user buddy agent")
@@ -226,28 +194,17 @@ class UserBuddyRunner(BaseAgentRunner):
                     if line.strip().endswith("?")
                 ]
 
-                fallback_status = "failed"
                 fallback_message = (
-                    "I completed the work, but had trouble formatting the response. "
-                    "The structured result is attached below."
-                    if isinstance(last_sql, dict)
-                    else "I had trouble formatting the response. Please retry if any details appear incomplete."
+                    "I had trouble formatting the response. Please retry if any details appear incomplete."
                 )
-                if isinstance(last_sql, dict) and isinstance(last_sql.get("status"), str):
-                    fallback_status = last_sql.get("status") or fallback_status
-
                 fallback_data = {
                     "message_to_user": fallback_message,
-                    "status": fallback_status,
+                    "status": "failed",
                     "task_breakdown": [],
                     "task_summary": fallback_message,
                     "questions_to_user": question_lines[:3],
-                    "analysis_result": deepcopy(last_sql) if isinstance(last_sql, dict) else None,
-                    "visualizations": (
-                        deepcopy(last_viz.get("visualizations"))
-                        if isinstance(last_viz, dict) and isinstance(last_viz.get("visualizations"), list)
-                        else []
-                    ),
+                    "analysis_result": None,
+                    "visualizations": [],
                 }
                 validated_response = UserBuddyResponse(**fallback_data)
                 logger.warning("[User Buddy Runner] Falling back to structured response without raw model text")
@@ -259,56 +216,6 @@ class UserBuddyRunner(BaseAgentRunner):
                 )
 
             validated_response = UserBuddyResponse(**workflow_data)
-
-            # Authoritative override: always use request-scoped visualization tool output
-            try:
-                if (
-                    isinstance(last_viz, dict)
-                    and isinstance(last_viz.get("visualizations"), list)
-                    and len(last_viz.get("visualizations") or []) > 0
-                ):
-                    validated_response.visualizations = deepcopy(last_viz.get("visualizations") or [])
-                    logger.info(
-                        "[User Buddy Runner] Applied visualization override from request-scoped "
-                        "_last_visualization_result (count=%d request_message_id=%s)",
-                        len(validated_response.visualizations or []),
-                        current_request_message_id,
-                    )
-                elif (
-                    session_state
-                    and hasattr(session_state, "get")
-                    and isinstance(session_state.get("_last_visualization_result"), dict)
-                ):
-                    logger.info(
-                        "[User Buddy Runner] Skipped _last_visualization_result fallback due to "
-                        "request_message_id mismatch or missing scope "
-                        "(current_request_message_id=%s)",
-                        current_request_message_id,
-                    )
-                else:
-                    logger.info("[User Buddy Runner] No request-scoped visualization override found")
-            except Exception as e:
-                logger.warning(f"[User Buddy Runner] Failed to retrieve visualization override: {e}")
-
-            # Always prefer authoritative request-scoped SQL output over any model-provided blob.
-            try:
-                if last_sql and isinstance(last_sql, dict):
-                    validated_response.analysis_result = deepcopy(last_sql)
-                    logger.info(
-                        "[User Buddy Runner] Applied authoritative analysis_result override from "
-                        "request-scoped _last_sql_result"
-                    )
-                elif (
-                    session_state
-                    and hasattr(session_state, "get")
-                    and isinstance(session_state.get("_last_sql_result"), dict)
-                ):
-                    logger.info(
-                        "[User Buddy Runner] Skipped _last_sql_result override due to "
-                        "request_message_id mismatch or missing scope"
-                    )
-            except Exception as e:
-                logger.warning(f"[User Buddy Runner] Failed to retrieve sql result override: {e}")
 
             # Determine response type based on status
             status = workflow_data.get("status") or validated_response.status or "completed"

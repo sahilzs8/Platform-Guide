@@ -1,37 +1,22 @@
 """
 User Buddy Agent
-This module contains the User Buddy agent. It handles user communication
-and can be extended with tools for the platform guide.
+This module contains Creo, the Zenstatement platform guide agent.
 """
 import os
-import pathlib
 from typing import Optional, Dict
 from google.adk.agents import LlmAgent
 from google.adk.models.lite_llm import LiteLlm
 from google.adk.tools import FunctionTool
-from google.adk.skills import load_skill_from_dir
-from google.adk.tools.skill_toolset import SkillToolset
 from app.services.logging_service import get_logger
 from app.utils.observability_util import hybrid_tracer_user_buddy
 from app.services.intent_context import get_intent
 from app.services.intent_config import get_user_buddy_config
-from app.agents.user_buddy.tools.knowledge_base_tool import retrieve_business_knowledge
+from app.agents.user_buddy.tools.billing_knowledge_retrieval_tool import (
+    billing_knowledge_retrieval,
+)
 logger = get_logger(__name__)
 
-# Load ADK Skills
-SKILLS_DIR = pathlib.Path(__file__).parent / "skills"
-EXCLUDED_USER_BUDDY_SKILLS = {"workflow-management"}
-_user_buddy_skills = [
-    load_skill_from_dir(skill_dir)
-    for skill_dir in sorted(SKILLS_DIR.iterdir())
-    if (
-        skill_dir.is_dir()
-        and skill_dir.name not in EXCLUDED_USER_BUDDY_SKILLS
-        and (skill_dir / "SKILL.md").exists()
-    )
-]
-_user_buddy_skill_toolset = SkillToolset(skills=_user_buddy_skills)
-logger.info(f"Loaded {len(_user_buddy_skills)} User Buddy skills: {[s.name for s in _user_buddy_skills]}")
+
 def get_user_buddy_agent(
     base_url: Optional[str] = None,
     api_key: Optional[str] = None,
@@ -39,19 +24,17 @@ def get_user_buddy_agent(
     extra_headers: Optional[Dict[str, str]] = None
 ):
     """
-    Create a User Buddy agent for the platform guide.
-    The User Buddy agent is responsible for:
-    1. Handling user communication
-    2. Answering platform guide questions via the knowledge base tool
+    Create Creo, the platform guide agent.
+
     Args:
         base_url: Optional base URL override (for custom gateway; None uses default)
         api_key: Optional Anthropic API key
         api_version: Optional API version
         extra_headers: Optional extra headers
     Returns:
-        LlmAgent: User Buddy agent instance
+        LlmAgent: Creo agent instance
     """
-    logger.info("Creating User Buddy agent")
+    logger.info("Creating Creo platform guide agent")
     anthropic_api_key = api_key or os.getenv("ANTHROPIC_API_KEY")
     anthropic_base_url = base_url  # None means litellm uses default routing
     if not anthropic_api_key:
@@ -80,7 +63,7 @@ def get_user_buddy_agent(
     
     # Create a mapping from function names to FunctionTool instances
     tool_map = {
-        "retrieve_business_knowledge": FunctionTool(func=retrieve_business_knowledge),
+        "billing_knowledge_retrieval": FunctionTool(func=billing_knowledge_retrieval),
     }
     
     # Check if tool_names is specified in config
@@ -122,8 +105,8 @@ def get_user_buddy_agent(
         ),
         instruction=instruction,
         include_contents='none',
-        description="User Buddy agent that handles user communication and orchestrates all ETL and data analysis operations",
-        tools=selected_tools + [_user_buddy_skill_toolset],
+        description="Creo, a Zenstatement platform guide that answers product questions using platform knowledge bases",
+        tools=selected_tools,
         before_agent_callback=hybrid_tracer_user_buddy.before_agent_callback,
         after_agent_callback=hybrid_tracer_user_buddy.after_agent_callback,
         before_model_callback=hybrid_tracer_user_buddy.before_model_callback,
@@ -131,5 +114,5 @@ def get_user_buddy_agent(
         before_tool_callback=hybrid_tracer_user_buddy.before_tool_callback,
         after_tool_callback=hybrid_tracer_user_buddy.after_tool_callback,
     )
-    logger.info("User Buddy agent created successfully with Anthropic API credentials")
+    logger.info("Creo agent created successfully with Anthropic API credentials")
     return user_buddy_agent

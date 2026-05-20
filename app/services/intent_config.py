@@ -7,7 +7,7 @@ get_*_agent() functions to dynamically create agents based on detected intent.
 """
 
 from typing import Dict, Any
-from app.agents.user_buddy.core_instruction import USER_BUDDY_CORE_INSTRUCTION
+from app.agents.user_buddy.core_instruction import CREO_GUIDE_INSTRUCTION
 from app.services.logging_service import get_logger
 
 logger = get_logger(__name__)
@@ -20,15 +20,24 @@ logger = get_logger(__name__)
 USER_BUDDY_INTENT_CONFIG: Dict[str, Dict[str, Any]] = {
     "simple": {
         "model": "claude-haiku-4-5",
-        "instruction": USER_BUDDY_CORE_INSTRUCTION,
+        "instruction": CREO_GUIDE_INSTRUCTION,
+        "tool_names": [
+            "billing_knowledge_retrieval",
+        ],
     },
     "complex": {
         "model": "claude-sonnet-4-6",
-        "instruction": USER_BUDDY_CORE_INSTRUCTION,
+        "instruction": CREO_GUIDE_INSTRUCTION,
+        "tool_names": [
+            "billing_knowledge_retrieval",
+        ],
     },
     "very_complex": {
         "model": "claude-sonnet-4-6",
-        "instruction": USER_BUDDY_CORE_INSTRUCTION,
+        "instruction": CREO_GUIDE_INSTRUCTION,
+        "tool_names": [
+            "billing_knowledge_retrieval",
+        ],
     },
 }
 

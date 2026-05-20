@@ -23,7 +23,6 @@ class File(Base, SoftDeleteMixin):
     updated_at = Column(TIMESTAMP(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"))
 
     # Relationships
-    configurations = relationship("Configuration", back_populates="file")
     project = relationship("Project", back_populates="files")
 
     @validates('status')

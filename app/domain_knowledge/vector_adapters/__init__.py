@@ -3,6 +3,7 @@
 import os
 from contextvars import ContextVar
 from functools import lru_cache
+from urllib.parse import urlparse
 from typing import Dict, Any, Optional
 
 from cognee.infrastructure.databases.vector.config import get_vectordb_config
@@ -30,6 +31,17 @@ def build_vector_config(collection_namespace: Optional[str] = None) -> Dict[str,
     """Merge current vector DB settings with an optional namespace."""
 
     base_config = get_vectordb_config().to_dict()
+    vector_path = os.getenv("VECTOR_DB_PATH") or os.getenv("QDRANT_PATH")
+    vector_url = os.getenv("VECTOR_DB_URL") or os.getenv("QDRANT_URL")
+
+    if vector_path:
+        base_config["vector_db_url"] = vector_path
+    elif vector_url:
+        base_config["vector_db_url"] = vector_url
+        parsed = urlparse(vector_url)
+        if parsed.port:
+            base_config["vector_db_port"] = str(parsed.port)
+
     return base_config
 
 

@@ -5,7 +5,9 @@ from dotenv import load_dotenv
 from taskiq_redis import RedisAsyncResultBackend, RedisStreamBroker
 from taskiq import SmartRetryMiddleware, TaskiqEvents
 
+from app.services.hindsight_service import HindsightService
 from app.services.logging_service import get_logger
+from app.services.memory_service import MemoryService
 
 app_dir = Path(__file__).parent.parent
 project_root = app_dir.parent
@@ -39,4 +41,27 @@ taskiq_broker = RedisStreamBroker(REDIS_URL).with_result_backend(
 )
 
 
+@taskiq_broker.on_event(TaskiqEvents.WORKER_SHUTDOWN, TaskiqEvents.CLIENT_SHUTDOWN)
+async def _close_hindsight_on_worker_shutdown(_state) -> None:
+    """Close singleton Hindsight client when Taskiq worker/client shuts down."""
+    try:
+        await HindsightService().aclose()
+    except Exception as e:
+        logger.warning("[Taskiq] Failed to close Hindsight service during shutdown: %s", e)
+
+    try:
+        MemoryService.close_all()
+    except Exception as e:
+        logger.warning("[Taskiq] Failed to close memory services during shutdown: %s", e)
+
+try:
+    import app.tasks.memory_storage_tasks
+    import app.tasks.summary_generation_tasks
+
+    print("✅ Task modules imported successfully:")
+    print("   - Memory storage tasks")
+    print("   - Summary generation tasks")
+
+except ImportError as e:
+    print(f"⚠️  Warning: Could not import task module: {e}")
 

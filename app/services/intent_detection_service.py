@@ -9,7 +9,7 @@ from typing import Dict, Literal, Any, Optional
 from pydantic import BaseModel, Field, field_validator
 from app.services.logging_service import get_logger
 from app.services.intent_prompts import USER_BUDDY_INTENT_PROMPT
-
+from app.services.memory_service import MemoryService
 import os
 import json
 import asyncio
@@ -100,8 +100,35 @@ class IntentDetectionService:
         try:
             import litellm
             
+            # Retrieve raw user messages from memory if user_id and run_id are provided
+            # Get raw messages instead of condensed summaries to get actual conversation history
             conversation_context = ""
-
+            if user_id and run_id:
+                try:
+                    memory_service = MemoryService()
+                    # Get raw user messages from UserBuddy conversations (last 10 messages)
+                    # Use get_recent_by to get raw messages filtered by agent_id
+                    raw_messages = memory_service.get_recent_by(
+                        user_id=user_id,
+                        run_id=run_id,
+                        tags={"agent_id": "UserBuddy"},
+                        k=10  # Fetch up to 10 raw messages
+                    )
+                    
+                    if raw_messages:
+                        # Format conversation history
+                        formatted_context = []
+                        for i, message in enumerate(raw_messages, 1):
+                            formatted_context.append(f"{i}. {message}")
+                        
+                        conversation_context = "\n".join(formatted_context)
+                        logger.info(f"[Intent Detection Service] Retrieved {len(raw_messages)} raw UserBuddy conversation messages from memory")
+                    else:
+                        logger.debug(f"[Intent Detection Service] No raw messages found for user_id={user_id}, run_id={run_id}")
+                except Exception as e:
+                    logger.warning(f"[Intent Detection Service] Failed to retrieve conversation history: {str(e)}")
+                    # Continue without conversation context if retrieval fails
+            
             # Build the prompt with conversation context if available
             if conversation_context:
                 context_section = f"\n\nPrevious conversation context (last 10 user messages):\n{conversation_context}\n"

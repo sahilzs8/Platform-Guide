@@ -1,0 +1,93 @@
+- id: item_master_001
+  question: What is an item master?
+  expected_sources:
+    - 02-customer-hierarchy-and-item-master.md
+
+- id: customer_fields_001
+  question: What fields are required to create a customer?
+  expected_sources:
+    - 02-customer-hierarchy-and-item-master.md
+    - 08-rules-validations-states-and-conditions.md
+
+- id: hierarchy_001
+  question: How does hierarchy affect billing?
+  expected_sources:
+    - 02-customer-hierarchy-and-item-master.md
+
+- id: plan_charge_001
+  question: What is the difference between a plan and a charge?
+  expected_sources:
+    - 03-plans-charges-pricing-and-calculation.md
+
+- id: unit_amount_001
+  question: How is a unit amount charge calculated?
+  expected_sources:
+    - 03-plans-charges-pricing-and-calculation.md
+    - 07-troubleshooting-and-examples.md
+
+- id: tiered_001
+  question: Show me an example of tiered pricing.
+  expected_sources:
+    - 03-plans-charges-pricing-and-calculation.md
+    - 07-troubleshooting-and-examples.md
+
+- id: pending_charge_001
+  question: Why is my charge pending?
+  expected_sources:
+    - 07-troubleshooting-and-examples.md
+    - 08-rules-validations-states-and-conditions.md
+
+- id: orphaned_charge_001
+  question: Why is my charge orphaned?
+  expected_sources:
+    - 07-troubleshooting-and-examples.md
+    - 04-transactions-approvals-invoices-and-sync.md
+
+- id: upload_failed_001
+  question: Why did my transaction upload fail?
+  expected_sources:
+    - 07-troubleshooting-and-examples.md
+    - 08-rules-validations-states-and-conditions.md
+
+- id: state_001
+  question: What does header_validation_failed mean?
+  expected_sources:
+    - 08-rules-validations-states-and-conditions.md
+
+- id: pending_invoice_approval_001
+  question: What does pending_invoice_approval mean?
+  expected_sources:
+    - 08-rules-validations-states-and-conditions.md
+
+- id: invoice_001
+  question: How do I generate an invoice?
+  expected_sources:
+    - 04-transactions-approvals-invoices-and-sync.md
+
+- id: invoice_mismatch_001
+  question: Why is invoice total different from expected?
+  expected_sources:
+    - 07-troubleshooting-and-examples.md
+    - 04-transactions-approvals-invoices-and-sync.md
+
+- id: credit_note_001
+  question: How do credit notes work?
+  expected_sources:
+    - 05-credit-notes-corrections-and-retrospective-edits.md
+
+- id: retrospective_001
+  question: How do I correct a previous billing period?
+  expected_sources:
+    - 05-credit-notes-corrections-and-retrospective-edits.md
+
+- id: approval_001
+  question: What should an approver check before approving a charge?
+  expected_sources:
+    - 04-transactions-approvals-invoices-and-sync.md
+    - 06-admin-approval-access-and-reporting.md
+
+- id: oracle_sync_001
+  question: Why did Oracle sync fail?
+  expected_sources:
+    - 07-troubleshooting-and-examples.md
+    - 04-transactions-approvals-invoices-and-sync.md
